@@ -16,3 +16,21 @@
 --     RETURN total_revenue;
 -- END;
 -- $$;
+CREATE OR REPLACE FUNCTION cancel_reservation(
+    p_reservation_id INT
+)
+RETURNS VOID AS $$
+BEGIN
+    -- Delete reserved seats first so UNIQUE (show_id, seat_id) releases them
+    DELETE FROM reservation_seats
+    WHERE reservation_id = p_reservation_id;
+
+    UPDATE reservations
+    SET status = 'CANCELLED'
+    WHERE reservation_id = p_reservation_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Reservation % not found', p_reservation_id;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
